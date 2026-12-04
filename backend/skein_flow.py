@@ -4,19 +4,23 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from backend import store
-from backend.policy import PolicyError
+from backend.policy import PolicyError, assert_formal_cohesion, cert_ok
 
 
 def list_lots(conn) -> list[dict]:
-    return store.fetchall(
+    rows = store.fetchall(
         conn,
         """
-        SELECT l.*, ch.check_code, ch.cert_grade, ch.qualified, ch.is_formal
+        SELECT l.*, ch.check_code, ch.cert_grade, ch.qualified, ch.is_formal, ch.is_shadow
         FROM skein_lots l
         JOIN cohesion_checks ch ON ch.id=l.check_id
         ORDER BY l.id DESC
         """,
     )
+    for row in rows:
+        # 检证栏口径：无合格正式检一律拒扣绞，分屏同源
+        row["cert_ok"] = 1 if cert_ok(row) else 0
+    return rows
 
 
 def get_lot(conn, lot_id: int) -> dict | None:
@@ -37,8 +41,8 @@ def store_skein(
     check = store.fetchone(conn, "SELECT * FROM cohesion_checks WHERE id=?", (check_id,))
     if not check:
         raise LookupError("抱合检不存在")
-    if not check.get("qualified"):
-        raise PolicyError("抱合检未合格，禁止入库")
+    # 台账闸：无合格正式抱合检的绞不得建档入库
+    assert_formal_cohesion(check)
     if gross_kg < net_kg:
         raise PolicyError("净重不能大于毛重")
     now = datetime.now(timezone.utc).isoformat()
@@ -63,5 +67,7 @@ def store_skein(
 
 def lot_board(conn) -> dict:
     rows = list_lots(conn)
-    in_stock = sum(1 for r in rows if r["status"] == "在库")
-    return {"in_stock": in_stock, "total": len(rows), "rows": rows[:40]}
+    # 在库可发只计持合格正式检的绞；无证绞冻结待补证，不得刷绿
+    in_stock = sum(1 for r in rows if r["status"] == "在库" and r["cert_ok"])
+    held = sum(1 for r in rows if r["status"] == "在库" and not r["cert_ok"])
+    return {"in_stock": in_stock, "held": held, "total": len(rows), "rows": rows[:40]}

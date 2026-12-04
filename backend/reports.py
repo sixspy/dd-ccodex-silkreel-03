@@ -26,7 +26,8 @@ def pipeline_health(conn) -> list[dict]:
     open_cook = sum(1 for s in sessions if not s["closed"])
     sealed_curves = sum(1 for c in curves if c["sealed"])
     formal_ok = sum(1 for ch in checks if ch["is_formal"] and ch["qualified"])
-    in_stock = sum(1 for lot in lots if lot["status"] == "在库")
+    # 丝绞步进与台账同口径：只计持合格正式检的在库绞，无检绞不得刷绿
+    in_stock = sum(1 for lot in lots if lot["status"] == "在库" and lot["cert_ok"])
     steps = process_steps()
     counters = [
         locked_batches,

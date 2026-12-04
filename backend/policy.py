@@ -23,6 +23,15 @@ def assert_curve_sealed(curve: dict) -> None:
         raise PolicyError("纤度曲线未封存，禁止出具正式抱合检出证")
 
 
+def cert_ok(check: dict) -> bool:
+    """合格正式抱合检唯一口径：非影子、正式、合格。全链不得另造口径。"""
+    return (
+        bool(check.get("is_formal"))
+        and not check.get("is_shadow")
+        and bool(check.get("qualified"))
+    )
+
+
 def assert_formal_cohesion(check: dict) -> None:
     if check.get("is_shadow") or not check.get("is_formal"):
         raise PolicyError("须绑定合格正式抱合检出证方可出库扣绞余长")

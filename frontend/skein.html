@@ -22,8 +22,19 @@
     </nav>
     <div id="stepbar" class="stepbar"></div>
     <div id="page-err"></div>
-    <div class="card"><h2>在库丝绞</h2><p class="muted">出库扣绞余长须合格正式抱合证。</p><div id="lot-list"></div></div>
-    <div class="card"><h2>发运记录</h2><div id="ship-list"></div></div>
+    <div class="grid two">
+      <div class="card">
+        <h2>检证栏</h2>
+        <p class="muted">检证号与合格正式结论同屏核验；无合格正式检一律拒扣绞。</p>
+        <div id="cert-list"></div>
+      </div>
+      <div class="card">
+        <h2>扣减栏</h2>
+        <p class="muted">余长扣减以检证栏结论为准，发运席不得单独亮绿。</p>
+        <div id="lot-list"></div>
+      </div>
+    </div>
+    <div class="card"><h2>发运记录</h2><p class="muted">扣减列与检证号同源落账。</p><div id="ship-list"></div></div>
   </div>
   <script src="/assets/app.js"></script>
 </body>

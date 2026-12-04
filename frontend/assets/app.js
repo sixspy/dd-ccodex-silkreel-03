@@ -395,12 +395,41 @@
     paintUserBar();
     loadMetaStepbar();
     const err = document.getElementById("page-err");
+    const certs = document.getElementById("cert-list");
     const lots = document.getElementById("lot-list");
     const ships = document.getElementById("ship-list");
     async function reload() {
       try {
         const lotRows = await api("/api/skein-lots");
         const shipRows = await api("/api/ship-manifests");
+        if (certs) {
+          certs.innerHTML = "";
+          certs.appendChild(
+            renderTable(
+              [
+                { key: "lot_code", label: "丝绞号" },
+                { key: "check_code", label: "检证号" },
+                {
+                  key: "is_formal",
+                  label: "正式",
+                  render: (r) => (r.is_formal ? "正式检" : "影子检"),
+                },
+                {
+                  key: "qualified",
+                  label: "合格",
+                  render: (r) => (r.qualified ? "合格" : "不合格"),
+                },
+                { key: "cert_grade", label: "等级" },
+                {
+                  key: "cert_ok",
+                  label: "结论",
+                  render: (r) => (r.cert_ok ? "可出库" : "拒扣·待补证"),
+                },
+              ],
+              lotRows
+            )
+          );
+        }
         if (lots) {
           lots.innerHTML = "";
           lots.appendChild(
@@ -421,6 +450,7 @@
             renderTable(
               [
                 { key: "manifest_code", label: "运单" },
+                { key: "check_code", label: "检证号" },
                 { key: "ship_kg", label: "出库kg" },
                 { key: "deducted_m", label: "扣余m" },
                 { key: "remaining_m_after", label: "剩余m" },
